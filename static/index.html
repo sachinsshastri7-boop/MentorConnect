@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fc">
+  <meta name="description" content="MentorConnect experiential learning workspace">
+  <title>MentorConnect — Experiential Learning</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app" aria-live="polite">
+    <section id="auth-view" class="auth-page">
+      <div class="auth-brand-row">
+        <div class="brand-lockup">
+          <span class="brand-mark">M</span>
+          <span class="brand-name">mentor<span>connect</span></span>
+        </div>
+        <div class="auth-header-actions"><span class="auth-campus">Experiential Learning · RVCE</span><button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode"></button></div>
+      </div>
+      <div class="auth-grid">
+        <div class="auth-story">
+          <div class="auth-kicker"><span class="live-dot"></span> A better way to build together</div>
+          <h1>Every project.<br><span>One connected</span><br>workspace.</h1>
+          <p>Keep your team, mentor, project updates and reviews in one place. Pick up where your team left off.</p>
+          <div class="auth-story-footer">
+            <span class="story-avatars"><i>EL</i><i>MC</i><i>+</i></span>
+            <span>For students and mentors<br><strong>working toward what’s next.</strong></span>
+          </div>
+          <div class="auth-art" aria-hidden="true">
+            <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+            <div class="art-node node-main"><span>MC</span></div>
+            <div class="art-node node-a">S</div><div class="art-node node-b">M</div><div class="art-node node-c">↗</div>
+            <div class="art-link link-a"></div><div class="art-link link-b"></div><div class="art-link link-c"></div>
+            <div class="art-card"><span class="art-card-top"><i></i><i></i><i></i></span><span class="art-line long"></span><span class="art-line mid"></span><span class="art-progress"><i></i></span><span class="art-chip">Project update</span></div>
+          </div>
+        </div>
+        <div class="auth-panel-wrap">
+          <div class="auth-panel">
+            <div class="auth-heading">
+              <div class="auth-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 20 7v5.4c0 4.4-3.1 7.2-8 8.8-4.9-1.6-8-4.4-8-8.8V7l8-3.5Z"/><path d="m8.8 12.2 2.1 2.1 4.5-4.6"/></svg></div>
+              <div><p class="eyebrow">WELCOME BACK</p><h2>Sign in to your workspace</h2></div>
+            </div>
+            <p class="auth-subtitle">Choose your role, then enter your account details.</p>
+            <div class="role-switch" role="tablist" aria-label="Account role">
+              <button type="button" class="role-option active" data-role="student" role="tab" aria-selected="true"><span class="role-icon">S</span>Student</button>
+              <button type="button" class="role-option" data-role="mentor" role="tab" aria-selected="false"><span class="role-icon">M</span>Mentor</button>
+            </div>
+            <form id="login-form" class="form-stack">
+              <label class="field-label" for="login-id">Student identifier</label>
+              <div class="input-wrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c.6-3.1 3.1-5.1 7-5.1s6.4 2 7 5.1"/></svg><input id="login-id" name="loginId" placeholder="Enter your USN" autocomplete="username" required></div>
+              <div class="label-row"><label class="field-label" for="login-password">Password</label><button type="button" id="forgot-link" class="text-button">Forgot password?</button></div>
+              <div class="input-wrap"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg><input id="login-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required><button class="password-toggle" type="button" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
+              <div class="login-error" id="login-error" role="alert"></div>
+              <button class="button button-primary button-wide login-submit" type="submit"><span>Sign in</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              <div class="signup-prompt">Student with a workbook record? <button type="button" class="text-button" data-open-signup>Create an account</button></div>
+            </form>
+            <div class="demo-divider"><span></span><small>LOCAL DEMO ACCESS</small><span></span></div>
+            <div class="demo-note"><span class="demo-mark">i</span><p id="demo-password-note">Use the local demo password configured by the workspace operator.</p></div>
+            <div class="demo-account-row">
+              <button type="button" class="demo-account" data-demo="student"><span class="demo-avatar student-avatar">S</span><span><strong>Student workspace</strong><small id="student-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
+              <button type="button" class="demo-account" data-demo="mentor"><span class="demo-avatar mentor-avatar">M</span><span><strong>Mentor workspace</strong><small id="mentor-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
+            </div>
+            <p class="auth-security">Demo accounts are for local use. Ask your institution to provision individual accounts before deployment.</p>
+          </div>
+          <div class="auth-legal"><span>MentorConnect · Experiential Learning Management System</span><span>Secure access <b>·</b> Shared workspace</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="workspace" class="workspace hidden">
+      <div id="mobile-shade" class="mobile-shade"></div>
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-brand"><span class="brand-mark">M</span><span class="brand-name">mentor<span>connect</span></span><button id="mobile-close" class="icon-button sidebar-close" aria-label="Close navigation">×</button></div>
+        <div class="workspace-label">EXPERIENTIAL LEARNING</div>
+        <div class="role-chip"><span id="role-chip-mark" class="role-icon">S</span><span><strong id="role-chip-title">Student workspace</strong><small id="role-chip-subtitle">Your project space</small></span><span class="role-chip-live"></span></div>
+        <nav id="primary-nav" class="primary-nav" aria-label="Main navigation"></nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-help"><span class="help-icon">?</span><span><strong>Need a hand?</strong><small>Find your way around</small></span><span class="help-arrow">↗</span></div>
+          <div class="sidebar-user"><div id="sidebar-avatar" class="avatar">S</div><div class="sidebar-user-text"><strong id="sidebar-user-name">Student</strong><small id="sidebar-user-id">USN</small></div><button class="icon-button signout-button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 16l4-4-4-4M19 12H9"/></svg></button></div>
+        </div>
+      </aside>
+      <div class="app-column">
+        <header class="topbar">
+          <div class="topbar-left"><button id="mobile-menu" class="icon-button menu-button" aria-label="Open navigation"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><p id="breadcrumb" class="breadcrumb">Student workspace <span>/</span> Overview</p><h1 id="page-title">Overview</h1></div></div>
+          <div class="topbar-actions"><div class="top-date"><span class="date-dot"></span><span id="today-label"></span></div><button type="button" class="theme-toggle compact-theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode"></button><div class="notification-wrap"><button id="notification-button" class="icon-button notification-button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i id="notification-dot" class="notification-dot hidden"></i></button><div id="notification-popover" class="notification-popover hidden"></div></div><div class="top-user"><div id="top-avatar" class="avatar small-avatar">S</div></div></div>
+        </header>
+        <main id="view-content" class="view-content"><div class="loading-state"><span class="spinner"></span><p>Loading your workspace…</p></div></main>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <div id="modal-root"></div>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
