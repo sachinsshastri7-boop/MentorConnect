@@ -68,3 +68,14 @@ The workbook contains student phone numbers and institutional email addresses. T
 ## Deployment configuration
 
 This build is configured for one local app process and a local SQLite database. Before deploying to a college network, configure institutional authentication or verified email sign-up, serve the app behind HTTPS, protect and back up the database, and configure a verified email provider if password reset links are required. When HTTPS terminates at a reverse proxy, set `MENTORCONNECT_COOKIE_SECURE=1` so session cookies use the `Secure` attribute. The demo password and quick-fill accounts are for local use only. No SMTP or institutional identity provider was supplied with the request.
+
+## Vercel + Supabase deployment
+
+The app can use PostgreSQL when `DATABASE_URL` is set. Vercel serves the Flask WSGI entry point in `app.py`; local use continues to use SQLite when the variable is absent. Vercel sets secure cookies automatically. Do not put a database URL, database password, or service-role key in frontend code or in a `NEXT_PUBLIC_` variable.
+
+1. In Supabase, open the MentorConnect project and use **Connect** to copy its PostgreSQL connection string. Use the direct database connection string with SSL enabled. Keep the password private.
+2. In Vercel, open the MentorConnect project’s **Settings → Environment Variables** and add `DATABASE_URL` with that connection string for Production (and Preview if needed). Add `MENTORCONNECT_COOKIE_SECURE=1`.
+3. Before deploying the first time, import the private workbook seed into Supabase from the machine that has `data/initial_data.json`. Install dependencies with `python -m pip install -r requirements.txt`, then run `python seed_database.py`. It prompts for the connection string without echoing it. This creates the schema, imports the workbook roster, and creates the local demo accounts. Do not commit `data/initial_data.json` or a database file to GitHub.
+4. Deploy from Vercel after the deployment code is pushed to GitHub. Vercel installs dependencies from `requirements.txt`; the app creates any missing schema tables on startup and uses Supabase for persistent records.
+
+The Supabase PostgreSQL project must be provisioned before this deployment. If the workbook seed was already imported, `seed_database.py` should not be run again because the initial import is intentionally one-time. Do not use Vercel’s ephemeral filesystem for SQLite data.

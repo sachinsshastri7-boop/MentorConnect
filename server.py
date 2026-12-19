@@ -29,7 +29,7 @@ PORT = int(os.environ.get("MENTORCONNECT_PORT", "8000"))
 SESSION_HOURS = 12
 PBKDF2_ROUNDS = 310_000
 MAX_BODY = 1_000_000
-COOKIE_SECURE = os.environ.get("MENTORCONNECT_COOKIE_SECURE", "0") == "1"
+COOKIE_SECURE = os.environ.get("MENTORCONNECT_COOKIE_SECURE", "1" if os.environ.get("VERCEL") == "1" else "0") == "1"
 DEMO_DEFAULT_PASSWORD = "MentorConnect!2026"
 
 
@@ -198,6 +198,10 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 """
 
 
@@ -205,7 +209,74 @@ def now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def connect() -> sqlite3.Connection:
+class HybridRow(dict):
+    """Mapping row that also supports SQLite-style numeric indexing."""
+    def __init__(self, values=(), names=()):
+        super().__init__(zip(names, values))
+        self._values = tuple(values)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
+class PostgresCursor:
+    def __init__(self, cursor, lastrowid=None):
+        self._cursor = cursor
+        self.lastrowid = lastrowid
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        if row is None or isinstance(row, dict):
+            return row
+        names = [column.name for column in self._cursor.description]
+        return HybridRow(row, names)
+
+    def fetchall(self):
+        return [row if isinstance(row, dict) else HybridRow(row, [column.name for column in self._cursor.description]) for row in self._cursor.fetchall()]
+
+
+class PostgresConnection:
+    """Small SQLite-compatible surface for the app's existing SQL calls."""
+    GENERATED_TABLES = {"users", "mentors", "students", "team_members", "import_issues", "progress_updates", "tasks", "availability", "reviews", "feedback", "messages", "announcements", "milestones", "notifications"}
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, sql, params=()):
+        import re
+        statement = sql.strip().rstrip(";")
+        target = re.match(r"INSERT\s+INTO\s+([a-z_]+)\s*\(([^)]+)\)", statement, re.I)
+        auto_id = False
+        if target and target.group(1).lower() in self.GENERATED_TABLES and "id" not in {c.strip().strip('"').lower() for c in target.group(2).split(",")} and " returning " not in statement.lower():
+            statement += " RETURNING id"
+            auto_id = True
+        cursor = self._connection.cursor()
+        cursor.execute(statement.replace("?", "%s"), params)
+        lastrowid = cursor.fetchone()[0] if auto_id else None
+        return PostgresCursor(cursor, lastrowid)
+
+    def executescript(self, script):
+        cursor = self._connection.cursor()
+        for statement in script.split(";"):
+            statement = statement.strip()
+            if not statement or statement.upper().startswith("PRAGMA"):
+                continue
+            statement = re.sub(r"\b(id)\s+INTEGER\s+PRIMARY\s+KEY\b", r"\1 BIGSERIAL PRIMARY KEY", statement, flags=re.I)
+            statement = re.sub(r"\bINTEGER\b", "BIGINT", statement, flags=re.I)
+            cursor.execute(statement)
+        cursor.close()
+
+    def commit(self): self._connection.commit()
+    def close(self): self._connection.close()
+
+
+def connect():
+    database_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+    if database_url:
+        import psycopg
+        return PostgresConnection(psycopg.connect(database_url, connect_timeout=10, prepare_threshold=None))
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=15)
     db.row_factory = sqlite3.Row
@@ -258,14 +329,12 @@ def create_user(db: sqlite3.Connection, role: str, login_id: str, password: str,
 def init_db() -> None:
     db = connect()
     db.executescript(SCHEMA)
-    seeded = db.execute("SELECT value FROM app_meta WHERE key='dataset_imported'").fetchone() if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_meta'").fetchone() else None
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_meta'").fetchone():
-        db.execute("CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    db.commit()
     seeded = db.execute("SELECT value FROM app_meta WHERE key='dataset_imported'").fetchone()
     if not seeded:
         if not SEED_PATH.exists():
             db.close()
-            raise RuntimeError(f"Missing imported workbook data: {SEED_PATH}. Run import_xlsx.py first.")
+            return
         source = json.loads(SEED_PATH.read_text(encoding="utf-8"))
         mentor_ids: dict[str, int] = {}
         for mentor in source["mentors"]:

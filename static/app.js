@@ -421,7 +421,7 @@ function renderMonitoringPage(embed = false) {
   if (!bundle) return `${intro('Progress monitoring','Your team updates and milestones')}${empty('No assigned teams','Teams allocated to this mentor account will appear here.','users')}`;
   const team = bundle.team;
   const title = embed ? 'Team progress' : 'Progress monitoring';
-  const content = `${teamSelect()}${issueBanner(bundle)}<div class="grid detail-grid"><div class="stack">${panel('Current progress',`Phase · ${phase(team)}`,progressRing(team))}${panel('Progress history','Student updates in chronological order',historyList(bundle,100))}</div><div class="stack">${panel('Pending and completed tasks','Team task tracker',taskList(bundle))}${panel('Project milestones','Deadlines for this team',milestoneList(bundle,true))}</div></div>`;
+  const content = `${teamSelect()}${issueBanner(bundle)}<div class="grid detail-grid"><div class="stack">${panel('Team roster',`${bundle.members.length} student record${bundle.members.length === 1 ? '' : 's'} · source ${team.source_sheet}, header row ${team.source_header_row}`,rosterMembers(bundle))}${panel('Assigned mentor','Allocation recorded in the formation sheet',mentorCard(team))}${panel('Current progress',`Phase · ${phase(team)}`,progressRing(team))}${panel('Progress history','Student updates in chronological order',historyList(bundle,100))}</div><div class="stack">${panel('Pending and completed tasks','Team task tracker',taskList(bundle))}${panel('Project milestones','Deadlines for this team',milestoneList(bundle,true))}</div></div>`;
   return embed ? content : `${intro(title,'Monitor project updates, task status and milestones across your teams.')}${groupNote()}${content}`;
 }
 
