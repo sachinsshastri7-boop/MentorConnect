@@ -41,7 +41,7 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
 
-const state = { user: null, role: null, view: 'overview', teamIds: [], summaries: [], bundles: {}, activeTeamId: null, notifications: [], demoInfo: {}, selectedRole: 'student', theme: 'light', toastTimer: null };
+const state = { user: null, role: null, view: 'overview', teamIds: [], summaries: [], bundles: {}, bundleRequests: {}, activeTeamId: null, notifications: [], demoInfo: {}, selectedRole: 'student', theme: 'light', toastTimer: null };
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -103,6 +103,27 @@ async function api(path, options = {}) {
   return payload;
 }
 
+function ensureBundle(teamId) {
+  if (!teamId || state.bundles[teamId]) return Promise.resolve(state.bundles[teamId] || null);
+  if (state.bundleRequests[teamId]) return state.bundleRequests[teamId];
+  const request = api(`/api/team/${encodeURIComponent(teamId)}`)
+    .then(bundle => (state.bundles[teamId] = bundle))
+    .finally(() => { delete state.bundleRequests[teamId]; });
+  state.bundleRequests[teamId] = request;
+  return request;
+}
+
+function ensureBundles(teamIds) {
+  return Promise.all(teamIds.map(ensureBundle));
+}
+
+function requiredBundleIds() {
+  if (state.role === 'student') return state.teamIds;
+  if (state.view === 'reviews') return state.teamIds;
+  if (['monitoring', 'availability', 'feedback', 'messages', 'deadlines'].includes(state.view)) return state.activeTeamId ? [state.activeTeamId] : [];
+  return [];
+}
+
 function toast(message, error = false) {
   const node = $('#toast');
   node.textContent = message;
@@ -131,8 +152,8 @@ async function signIn(role, loginId, password) {
   button.querySelector('span').textContent = 'Signing in…';
   $('#login-error').textContent = '';
   try {
-    await api('/api/login', { method: 'POST', body: { role, loginId, password } });
-    await loadWorkspace();
+    const result = await api('/api/login', { method: 'POST', body: { role, loginId, password } });
+    await loadWorkspace(result.workspace);
   } catch (error) {
     $('#login-error').textContent = error.message;
   } finally {
@@ -147,27 +168,32 @@ function showAuth() {
   state.teamIds = [];
   state.summaries = [];
   state.bundles = {};
+  state.bundleRequests = {};
   $('#workspace').classList.add('hidden');
   $('#auth-view').classList.remove('hidden');
 }
 
-async function loadWorkspace() {
+async function loadWorkspace(initialData = null) {
   $('#auth-view').classList.add('hidden');
   $('#workspace').classList.remove('hidden');
   $('#view-content').innerHTML = '<div class="loading-state"><span class="spinner"></span><p>Loading your workspace…</p></div>';
   try {
-    const data = await api('/api/bootstrap');
+    const data = initialData || await api('/api/bootstrap');
     state.user = data.user;
     state.role = data.user.role;
     state.teamIds = data.teamIds || [];
     state.summaries = data.teamSummaries || [];
     state.bundles = {};
+    state.bundleRequests = {};
     if (!state.teamIds.includes(state.activeTeamId)) state.activeTeamId = state.teamIds[0] || null;
-    const results = await Promise.all(state.teamIds.map(async teamId => [teamId, await api(`/api/team/${encodeURIComponent(teamId)}`)]));
-    state.bundles = Object.fromEntries(results);
-    await loadNotifications();
     setupShell();
     render();
+    loadNotifications();
+    if (state.role === 'mentor' && state.activeTeamId) {
+      ensureBundle(state.activeTeamId).then(() => {
+        if (state.user && state.view === 'overview') render();
+      }).catch(() => {});
+    }
   } catch (error) {
     if ($('#workspace').classList.contains('hidden')) return;
     $('#view-content').innerHTML = `<div class="empty-state"><div class="empty-icon">${svg('alert')}</div><strong>Workspace could not be loaded</strong><p>${esc(error.message)}</p></div>`;
@@ -382,14 +408,18 @@ function teamTable(teams = state.summaries, monitor = false) {
 function renderMentorOverview() {
   const teams = state.summaries;
   const reviews = allReviews();
-  const pending = reviews.filter(item => item.status === 'pending').length;
+  const pendingItems = reviews.filter(item => item.status === 'pending').slice(0,3);
+  const pending = teams.reduce((sum, team) => sum + Number(team.pending_reviews || 0), 0);
+  const reviewContent = pendingItems.length
+    ? pendingItems.map(item => reviewCard(item,true)).join('')
+    : empty(pending ? 'Review details are loading' : 'No requests waiting', pending ? 'Open review management to load requests from all assigned teams.' : 'New review requests will appear here.', 'calendar');
   const monitored = teams.filter(team => team.progress_percent !== null && team.progress_percent !== undefined).length;
   const slots = new Set(Object.values(state.bundles).flatMap(bundle => bundle.availability.map(slot => slot.id))).size;
   const avg = monitored ? Math.round(teams.filter(team => team.progress_percent !== null && team.progress_percent !== undefined).reduce((sum,team) => sum + team.progress_percent,0) / monitored) : null;
   return `${intro(`Good ${greeting()}, ${(state.user.name || '').split(' ').slice(-1)[0]}`, 'Your assigned teams, project updates and review requests in one view.')}
     ${groupNote()}
     <div class="grid stats-grid">${stat('Assigned teams',String(teams.length),'From the imported formation sheet','users')}${stat('Awaiting response',String(pending),pending ? 'Review requests to action' : 'No pending requests','calendar')}${stat('Teams with updates',`${monitored} / ${teams.length}`,monitored ? 'Progress submitted' : 'No student updates yet','chart')}${stat('Average progress',avg === null ? '—' : `${avg}%`,avg === null ? 'Appears after the first update' : 'Across updated teams','chart',avg === null ? 0 : avg)}</div>
-    <div class="grid dashboard-grid"><div class="stack">${panel('My assigned teams','Open a team to review its roster, history and deadlines',teamTable(teams),`<button class="panel-action" data-view="teams">View all teams →</button>`)}${panel('Review requests','Requests from your assigned teams',pending ? reviews.filter(item => item.status === 'pending').slice(0,3).map(item => reviewCard(item,true)).join('') : empty('No requests waiting','New review requests will appear here.','calendar'),`<button class="panel-action" data-view="reviews">Manage reviews →</button>`)}</div><div class="stack">${panel('Availability','Students can request the slots you share',availabilityList(currentBundle()),`<button class="panel-action" data-view="availability">Manage slots →</button>`)}${panel('Latest team updates','Most recent student progress',mentorLatestUpdates(),`<button class="panel-action" data-view="monitoring">Monitor progress →</button>`)}</div></div>`;
+    <div class="grid dashboard-grid"><div class="stack">${panel('My assigned teams','Open a team to review its roster, history and deadlines',teamTable(teams),`<button class="panel-action" data-view="teams">View all teams →</button>`)}${panel('Review requests','Requests from your assigned teams',reviewContent,`<button class="panel-action" data-view="reviews">Manage reviews →</button>`)}</div><div class="stack">${panel('Availability','Students can request the slots you share',availabilityList(currentBundle()),`<button class="panel-action" data-view="availability">Manage slots →</button>`)}${panel('Latest team updates','Most recent student progress',mentorLatestUpdates(),`<button class="panel-action" data-view="monitoring">Monitor progress →</button>`)}</div></div>`;
 }
 function mentorLatestUpdates() {
   const updates = Object.entries(state.bundles).flatMap(([id,bundle]) => (bundle.history || []).slice(0,1).map(update => ({...update,display_code:bundle.team.display_code,teamId:id}))).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0,4);
@@ -503,6 +533,18 @@ function renderProfilePage() {
 function render() {
   if (!state.user || !state.role) return;
   setupShell();
+  const needed = requiredBundleIds();
+  const missing = needed.filter(teamId => !state.bundles[teamId]);
+  if (missing.length) {
+    $('#view-content').innerHTML = '<div class="loading-state"><span class="spinner"></span><p>Loading team details…</p></div>';
+    const view = state.view;
+    ensureBundles(missing).then(() => {
+      if (state.user && state.view === view) render();
+    }).catch(error => {
+      if (state.user && state.view === view) $('#view-content').innerHTML = `<div class="empty-state"><div class="empty-icon">${svg('alert')}</div><strong>Team details could not be loaded</strong><p>${esc(error.message)}</p></div>`;
+    });
+    return;
+  }
   const renderer = state.role === 'student'
     ? { overview: renderStudentOverview, team: renderTeamPage, progress: renderProgressPage, availability: renderAvailabilityPage, reviews: renderReviewsPage, feedback: renderFeedbackPage, messages: renderMessagesPage, deadlines: renderDeadlinesPage, profile: renderProfilePage }
     : { overview: renderMentorOverview, teams: renderTeamsPage, monitoring: renderMonitoringPage, availability: renderAvailabilityPage, reviews: renderReviewsPage, feedback: renderFeedbackPage, messages: renderMessagesPage, deadlines: renderDeadlinesPage, profile: renderProfilePage };
@@ -711,7 +753,7 @@ document.addEventListener('input', event => {
 async function boot() {
   try { state.theme = localStorage.getItem('mentorconnect-theme') === 'dark' ? 'dark' : 'light'; } catch { state.theme = 'light'; }
   applyTheme();
-  await loadDemoInfo();
+  loadDemoInfo();
   try {
     const result = await api('/api/session');
     if (result.user) await loadWorkspace();

@@ -449,15 +449,44 @@ def team_allowed(db: sqlite3.Connection, user: sqlite3.Row, team_id: str) -> boo
     return bool(db.execute("SELECT 1 FROM team_members WHERE team_id=? AND student_id=?", (team_id, user["student_id"])).fetchone())
 
 
-def team_summary(db: sqlite3.Connection, team: sqlite3.Row) -> dict:
+def _team_summary_with_counts(team: sqlite3.Row, counts: sqlite3.Row) -> dict:
     d = dict(team)
     d["progress_percent"] = team["progress_percent"]
     d["progress_percent_display"] = team["progress_percent"] if team["progress_percent"] is not None else 0
-    d["student_count"] = db.execute("SELECT COUNT(*) FROM team_members WHERE team_id=?", (team["id"],)).fetchone()[0]
-    d["pending_reviews"] = db.execute("SELECT COUNT(*) FROM reviews WHERE team_id=? AND status='pending'", (team["id"],)).fetchone()[0]
-    d["open_tasks"] = db.execute("SELECT COUNT(*) FROM tasks WHERE team_id=? AND done=0", (team["id"],)).fetchone()[0]
-    d["source_flags"] = db.execute("SELECT COUNT(*) FROM import_issues WHERE team_id=?", (team["id"],)).fetchone()[0]
+    for key in ("student_count", "pending_reviews", "open_tasks", "source_flags"):
+        d[key] = counts[key]
     return d
+
+
+def team_summary(db: sqlite3.Connection, team: sqlite3.Row) -> dict:
+    counts = db.execute(
+        """SELECT
+             (SELECT COUNT(*) FROM team_members WHERE team_id=?) AS student_count,
+             (SELECT COUNT(*) FROM reviews WHERE team_id=? AND status='pending') AS pending_reviews,
+             (SELECT COUNT(*) FROM tasks WHERE team_id=? AND done=0) AS open_tasks,
+             (SELECT COUNT(*) FROM import_issues WHERE team_id=?) AS source_flags""",
+        (team["id"], team["id"], team["id"], team["id"]),
+    ).fetchone()
+    return _team_summary_with_counts(team, counts)
+
+
+def team_summaries(db: sqlite3.Connection, teams: list[sqlite3.Row]) -> list[dict]:
+    if not teams:
+        return []
+    ids = [team["id"] for team in teams]
+    placeholders = ",".join("?" for _ in ids)
+    rows = db.execute(
+        f"""SELECT t.id,
+             COUNT(DISTINCT tm.student_id) AS student_count,
+             (SELECT COUNT(*) FROM reviews r WHERE r.team_id=t.id AND r.status='pending') AS pending_reviews,
+             (SELECT COUNT(*) FROM tasks x WHERE x.team_id=t.id AND x.done=0) AS open_tasks,
+             (SELECT COUNT(*) FROM import_issues i WHERE i.team_id=t.id) AS source_flags
+           FROM teams t LEFT JOIN team_members tm ON tm.team_id=t.id
+           WHERE t.id IN ({placeholders}) GROUP BY t.id""",
+        ids,
+    ).fetchall()
+    counts_by_id = {row["id"]: row for row in rows}
+    return [_team_summary_with_counts(team, counts_by_id[team["id"]]) for team in teams]
 
 
 def get_team_bundle(db: sqlite3.Connection, team_id: str) -> dict:
@@ -590,7 +619,7 @@ class AppHandler(BaseHTTPRequestHandler):
         finally:
             db.close()
 
-    def api_bootstrap(self, db: sqlite3.Connection, user: sqlite3.Row) -> None:
+    def bootstrap_data(self, db: sqlite3.Connection, user: sqlite3.Row) -> dict:
         result = {"user": user_display(db, user)}
         if user["role"] == "student":
             rows = db.execute("SELECT t.id FROM teams t JOIN team_members tm ON tm.team_id=t.id WHERE tm.student_id=? ORDER BY t.source_header_row", (user["student_id"],)).fetchall()
@@ -601,11 +630,14 @@ class AppHandler(BaseHTTPRequestHandler):
         else:
             rows = db.execute("SELECT * FROM teams WHERE mentor_id=? ORDER BY source_header_row", (user["mentor_id"],)).fetchall()
             result["teamIds"] = [r["id"] for r in rows]
-            result["teamSummaries"] = [team_summary(db, r) for r in rows]
+            result["teamSummaries"] = team_summaries(db, rows)
         result["unreadNotifications"] = db.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read_at IS NULL", (user["id"],)).fetchone()[0]
         summary = db.execute("SELECT value FROM app_meta WHERE key='source_summary'").fetchone()
         result["importSummary"] = json.loads(summary[0]) if summary else {}
-        return self.send_json(200, result)
+        return result
+
+    def api_bootstrap(self, db: sqlite3.Connection, user: sqlite3.Row) -> None:
+        return self.send_json(200, self.bootstrap_data(db, user))
 
     def serve_static(self, filename: str) -> None:
         path = STATIC_DIR / filename
@@ -699,7 +731,8 @@ class AppHandler(BaseHTTPRequestHandler):
         expires = int(time.time()) + SESSION_HOURS * 3600
         db.execute("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)", (token_hash, row["id"], expires))
         db.commit()
-        return self.send_json(200, {"user": user_display(db, row)}, {"Set-Cookie": session_cookie(token, SESSION_HOURS * 3600)})
+        workspace = self.bootstrap_data(db, row)
+        return self.send_json(200, {"user": workspace["user"], "workspace": workspace}, {"Set-Cookie": session_cookie(token, SESSION_HOURS * 3600)})
 
     def api_register_student(self, db: sqlite3.Connection, body: dict) -> None:
         usn = str(body.get("usn", "")).strip().upper()
