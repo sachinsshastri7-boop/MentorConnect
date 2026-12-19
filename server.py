@@ -11,6 +11,7 @@ import secrets
 import sqlite3
 import sys
 import time
+import traceback
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from http import cookies
@@ -576,6 +577,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 return self.send_json(200, get_team_bundle(db, team_id))
             return self.send_error_json(404, "API route not found.")
         except Exception as exc:
+            print(f"GET {path} failed ({type(exc).__name__}): {exc}", file=sys.stderr)
+            traceback.print_exc(file=sys.stderr)
             return self.send_error_json(500, "The request could not be completed.")
         finally:
             db.close()
