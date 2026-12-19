@@ -227,6 +227,13 @@ class PostgresCursor:
         self._cursor = cursor
         self.lastrowid = lastrowid
 
+    def __iter__(self):
+        while True:
+            row = self.fetchone()
+            if row is None:
+                return
+            yield row
+
     def fetchone(self):
         row = self._cursor.fetchone()
         if row is None or isinstance(row, dict):
