@@ -3,43 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7fc">
+  <meta name="theme-color" content="#f5f4ef">
   <meta name="description" content="MentorConnect experiential learning workspace">
   <title>MentorConnect — Experiential Learning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600;7..72,700&family=Source+Sans+3:wght@400;500;600;650;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/design.css">
 </head>
 <body>
   <div id="app" aria-live="polite">
     <section id="auth-view" class="auth-page">
       <div class="auth-brand-row">
         <div class="brand-lockup">
-          <span class="brand-mark">M</span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 23V9l10 9L26 9v14"/><path d="M6 9h5m10 0h5"/></svg></span>
           <span class="brand-name">mentor<span>connect</span></span>
         </div>
         <div class="auth-header-actions"><span class="auth-campus">Experiential Learning · RVCE</span><button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode"></button></div>
       </div>
       <div class="auth-grid">
         <div class="auth-story">
-          <div class="auth-kicker"><span class="live-dot"></span> A better way to build together</div>
+          <div class="auth-kicker">Experiential learning · RVCE</div>
           <h1>Every project.<br><span>One connected</span><br>workspace.</h1>
           <p>Keep your team, mentor, project updates and reviews in one place. Pick up where your team left off.</p>
-          <div class="auth-story-footer">
-            <span class="story-avatars"><i>EL</i><i>MC</i><i>+</i></span>
-            <span>For students and mentors<br><strong>working toward what’s next.</strong></span>
-          </div>
-          <div class="auth-art" aria-hidden="true">
-            <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-            <div class="art-node node-main"><span>MC</span></div>
-            <div class="art-node node-a">S</div><div class="art-node node-b">M</div><div class="art-node node-c">↗</div>
-            <div class="art-link link-a"></div><div class="art-link link-b"></div><div class="art-link link-c"></div>
-            <div class="art-card"><span class="art-card-top"><i></i><i></i><i></i></span><span class="art-line long"></span><span class="art-line mid"></span><span class="art-progress"><i></i></span><span class="art-chip">Project update</span></div>
-          </div>
+          <div class="auth-story-footer"><span>For students and mentors</span><strong>One place for the work that matters.</strong></div>
         </div>
         <div class="auth-panel-wrap">
           <div class="auth-panel">
             <div class="auth-heading">
               <div class="auth-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 20 7v5.4c0 4.4-3.1 7.2-8 8.8-4.9-1.6-8-4.4-8-8.8V7l8-3.5Z"/><path d="m8.8 12.2 2.1 2.1 4.5-4.6"/></svg></div>
-              <div><p class="eyebrow">WELCOME BACK</p><h2>Sign in to your workspace</h2></div>
+              <div><p class="eyebrow">Your project workspace</p><h2>Sign in to continue</h2></div>
             </div>
             <p class="auth-subtitle">Choose your role, then enter your account details.</p>
             <div class="role-switch" role="tablist" aria-label="Account role">
@@ -55,7 +49,7 @@
               <button class="button button-primary button-wide login-submit" type="submit"><span>Sign in</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               <div class="signup-prompt">Student with a workbook record? <button type="button" class="text-button" data-open-signup>Create an account</button></div>
             </form>
-            <div class="demo-divider"><span></span><small>LOCAL DEMO ACCESS</small><span></span></div>
+            <div class="demo-divider"><span></span><small>Demo access</small><span></span></div>
             <div class="demo-note"><span class="demo-mark">i</span><p id="demo-password-note">Use the local demo password configured by the workspace operator.</p></div>
             <div class="demo-account-row">
               <button type="button" class="demo-account" data-demo="student"><span class="demo-avatar student-avatar">S</span><span><strong>Student workspace</strong><small id="student-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
@@ -71,12 +65,11 @@
     <div id="workspace" class="workspace hidden">
       <div id="mobile-shade" class="mobile-shade"></div>
       <aside id="sidebar" class="sidebar">
-        <div class="sidebar-brand"><span class="brand-mark">M</span><span class="brand-name">mentor<span>connect</span></span><button id="mobile-close" class="icon-button sidebar-close" aria-label="Close navigation">×</button></div>
-        <div class="workspace-label">EXPERIENTIAL LEARNING</div>
-        <div class="role-chip"><span id="role-chip-mark" class="role-icon">S</span><span><strong id="role-chip-title">Student workspace</strong><small id="role-chip-subtitle">Your project space</small></span><span class="role-chip-live"></span></div>
+        <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 23V9l10 9L26 9v14"/><path d="M6 9h5m10 0h5"/></svg></span><span class="brand-name">mentor<span>connect</span></span><button id="mobile-close" class="icon-button sidebar-close" aria-label="Close navigation">×</button></div>
+        <div class="workspace-label">Experiential learning</div>
+        <div class="role-chip"><span id="role-chip-mark" class="role-icon">S</span><span><strong id="role-chip-title">Student workspace</strong><small id="role-chip-subtitle">Your project space</small></span></div>
         <nav id="primary-nav" class="primary-nav" aria-label="Main navigation"></nav>
         <div class="sidebar-bottom">
-          <div class="sidebar-help"><span class="help-icon">?</span><span><strong>Need a hand?</strong><small>Find your way around</small></span><span class="help-arrow">↗</span></div>
           <div class="sidebar-user"><div id="sidebar-avatar" class="avatar">S</div><div class="sidebar-user-text"><strong id="sidebar-user-name">Student</strong><small id="sidebar-user-id">USN</small></div><button class="icon-button signout-button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 16l4-4-4-4M19 12H9"/></svg></button></div>
         </div>
       </aside>

@@ -591,7 +591,7 @@ class AppHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/" or path == "/index.html":
             return self.serve_static("index.html")
-        if path in ("/app.js", "/styles.css"):
+        if path in ("/app.js", "/styles.css", "/design.css"):
             return self.serve_static(path.lstrip("/"))
         if not path.startswith("/api/"):
             return self.send_error_json(404, "Page not found.")

@@ -1,15 +1,15 @@
 const NAV = {
   student: [
-    { section: 'YOUR WORKSPACE', items: [['overview','Overview','home'],['team','My team','users'],['progress','Project progress','chart']] },
-    { section: 'MENTOR & REVIEWS', items: [['availability','Mentor availability','calendar'],['reviews','Review requests','check']] },
-    { section: 'STAY CONNECTED', items: [['feedback','Feedback history','message'],['messages','Messages & updates','chat'],['deadlines','Deadlines','flag']] },
-    { section: 'ACCOUNT', items: [['profile','Profile settings','settings']] }
+    { section: 'Your workspace', items: [['overview','Overview','home'],['team','My team','users'],['progress','Project progress','chart']] },
+    { section: 'Mentor & reviews', items: [['availability','Mentor availability','calendar'],['reviews','Review requests','check']] },
+    { section: 'Stay connected', items: [['feedback','Feedback history','message'],['messages','Messages & updates','chat'],['deadlines','Deadlines','flag']] },
+    { section: 'Account', items: [['profile','Profile settings','settings']] }
   ],
   mentor: [
-    { section: 'YOUR WORKSPACE', items: [['overview','Overview','home'],['teams','Assigned teams','users'],['monitoring','Progress monitoring','chart']] },
-    { section: 'MENTOR TOOLS', items: [['availability','Availability','calendar'],['reviews','Review requests','check'],['feedback','Feedback management','message']] },
-    { section: 'STAY CONNECTED', items: [['messages','Messages & notices','chat'],['deadlines','Deadlines','flag']] },
-    { section: 'ACCOUNT', items: [['profile','Profile settings','settings']] }
+    { section: 'Your workspace', items: [['overview','Overview','home'],['teams','Assigned teams','users'],['monitoring','Progress monitoring','chart']] },
+    { section: 'Mentor tools', items: [['availability','Availability','calendar'],['reviews','Review requests','check'],['feedback','Feedback management','message']] },
+    { section: 'Stay connected', items: [['messages','Messages & notices','chat'],['deadlines','Deadlines','flag']] },
+    { section: 'Account', items: [['profile','Profile settings','settings']] }
   ]
 };
 
@@ -259,7 +259,7 @@ function changeView(view) {
 }
 
 function intro(title, subtitle, actions = '') {
-  return `<div class="page-intro"><div><p class="eyebrow-blue">${state.role === 'mentor' ? 'MENTOR WORKSPACE' : 'STUDENT WORKSPACE'}</p><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${actions ? `<div class="intro-actions">${actions}</div>` : ''}</div>`;
+  return `<div class="page-intro"><div><p class="eyebrow-blue">${state.role === 'mentor' ? 'Mentor workspace' : 'Student workspace'}</p><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${actions ? `<div class="intro-actions">${actions}</div>` : ''}</div>`;
 }
 function panel(title, subtitle = '', body = '', action = '') {
   return `<section class="panel"><div class="panel-header"><div><h3 class="panel-title">${esc(title)}</h3>${subtitle ? `<p class="panel-subtitle">${esc(subtitle)}</p>` : ''}</div>${action}</div>${body}</section>`;
