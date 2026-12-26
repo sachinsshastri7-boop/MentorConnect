@@ -32,6 +32,10 @@ PBKDF2_ROUNDS = 310_000
 MAX_BODY = 1_000_000
 COOKIE_SECURE = os.environ.get("MENTORCONNECT_COOKIE_SECURE", "1" if os.environ.get("VERCEL") == "1" else "0") == "1"
 DEMO_DEFAULT_PASSWORD = "MentorConnect!2026"
+IS_VERCEL_PRODUCTION = (
+    os.environ.get("VERCEL") == "1"
+    or os.environ.get("VERCEL_ENV", "").lower() == "production"
+)
 
 
 def session_cookie(value: str, max_age: int) -> str:
@@ -601,11 +605,13 @@ class AppHandler(BaseHTTPRequestHandler):
             if path == "/api/session":
                 return self.send_json(200, {"user": user_display(db, user) if user else None})
             if path == "/api/demo-info":
+                if IS_VERCEL_PRODUCTION:
+                    return self.send_json(200, {"demoEnabled": False, "accounts": {}})
                 accounts = {}
                 for role in ("student", "mentor"):
                     account = db.execute("SELECT login_id,password_hash FROM users WHERE role=? ORDER BY id LIMIT 1", (role,)).fetchone()
                     accounts[role] = {"loginId": account["login_id"], "defaultPasswordActive": verify_password(DEMO_DEFAULT_PASSWORD, account["password_hash"])} if account else None
-                return self.send_json(200, {"accounts": accounts})
+                return self.send_json(200, {"demoEnabled": True, "accounts": accounts})
             if not user:
                 return
             if path == "/api/bootstrap":
@@ -729,6 +735,11 @@ class AppHandler(BaseHTTPRequestHandler):
             return self.send_error_json(400, "Choose a role and enter your identifier and password.")
         key = login_key(role, identifier)
         row = db.execute("SELECT * FROM users WHERE login_key=?", (key,)).fetchone()
+        if IS_VERCEL_PRODUCTION and password == DEMO_DEFAULT_PASSWORD:
+            demo_account = db.execute("SELECT id FROM users WHERE role=? ORDER BY id LIMIT 1", (role,)).fetchone()
+            if row and demo_account and row["id"] == demo_account["id"]:
+                time.sleep(0.35)
+                return self.send_error_json(401, "Those sign-in details were not recognized.")
         if not row or not verify_password(password, row["password_hash"]):
             time.sleep(0.35)
             return self.send_error_json(401, "Those sign-in details were not recognized.")

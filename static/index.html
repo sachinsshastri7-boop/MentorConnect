@@ -49,13 +49,15 @@
               <button class="button button-primary button-wide login-submit" type="submit"><span>Sign in</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
               <div class="signup-prompt">Student with a workbook record? <button type="button" class="text-button" data-open-signup>Create an account</button></div>
             </form>
-            <div class="demo-divider"><span></span><small>Demo access</small><span></span></div>
-            <div class="demo-note"><span class="demo-mark">i</span><p id="demo-password-note">Use the local demo password configured by the workspace operator.</p></div>
-            <div class="demo-account-row">
-              <button type="button" class="demo-account" data-demo="student"><span class="demo-avatar student-avatar">S</span><span><strong>Student workspace</strong><small id="student-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
-              <button type="button" class="demo-account" data-demo="mentor"><span class="demo-avatar mentor-avatar">M</span><span><strong>Mentor workspace</strong><small id="mentor-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
+            <div id="demo-access">
+              <div class="demo-divider"><span></span><small>Demo access</small><span></span></div>
+              <div class="demo-note"><span class="demo-mark">i</span><p id="demo-password-note">Use the local demo password configured by the workspace operator.</p></div>
+              <div class="demo-account-row">
+                <button type="button" class="demo-account" data-demo="student"><span class="demo-avatar student-avatar">S</span><span><strong>Student workspace</strong><small id="student-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
+                <button type="button" class="demo-account" data-demo="mentor"><span class="demo-avatar mentor-avatar">M</span><span><strong>Mentor workspace</strong><small id="mentor-demo-id">Workbook account</small></span><span class="demo-arrow">↗</span></button>
+              </div>
+              <p class="auth-security">Demo accounts are for local use. Ask your institution to provision individual accounts before deployment.</p>
             </div>
-            <p class="auth-security">Demo accounts are for local use. Ask your institution to provision individual accounts before deployment.</p>
           </div>
           <div class="auth-legal"><span>MentorConnect · Experiential Learning Management System</span><span>Secure access <b>·</b> Shared workspace</span></div>
         </div>

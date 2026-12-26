@@ -220,6 +220,10 @@ async function loadNotifications() {
 async function loadDemoInfo() {
   try {
     const info = await api('/api/demo-info');
+    if (info.demoEnabled === false) {
+      $('#demo-access').classList.add('hidden');
+      return;
+    }
     state.demoInfo = info.accounts || {};
     const student = state.demoInfo.student;
     const mentor = state.demoInfo.mentor;
