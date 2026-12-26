@@ -300,6 +300,16 @@ function rosterMembers(bundle) {
     return `<div class="member-row"><div class="member-avatar">${initials(name)}</div><div class="member-main"><strong>${esc(name)}${member.identity_status === 'conflict' ? ' <span class="status-pill amber">Check identifier</span>' : ''}</strong><small>${esc(ident)}${member.roster_branch ? ` · ${esc(member.roster_branch)}` : ''} · source row ${esc(member.source_row)}</small></div><div class="member-contact">${member.roster_email ? `<a href="mailto:${esc(member.roster_email)}">${esc(member.roster_email)}</a>` : ''}${member.roster_phone ? `<span>${member.roster_email ? '<br>' : ''}${esc(member.roster_phone)}</span>` : ''}</div></div>`;
   }).join('')}</div>`;
 }
+function marksPanel(bundle) {
+  const marks = bundle?.marks || [];
+  const value = n => n === null || n === undefined ? '—' : esc(n);
+  const rows = marks.map(mark => {
+    const member = bundle.members.find(m => m.student_id === mark.student_id);
+    return `<tr><th scope="row">${esc(member?.roster_name || 'Student')}</th><td>${value(mark.phase1)} / 40</td><td>${value(mark.phase2)} / 60</td><td>${value(mark.phase3)} / 100</td><td>${value(mark.total200)} / 200</td><td>${value(mark.total40)} / 40</td><td>${value(mark.rounded40)} / 40</td></tr>`;
+  }).join('');
+  const table = rows ? `<div class="table-wrap"><table class="data-table marks-table"><thead><tr><th>Student</th><th>Phase 1</th><th>Phase 2</th><th>Phase 3</th><th>Total</th><th>Scaled</th><th>Rounded</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('No matched marks yet','Marks appear after the final sheet is imported and matched to this roster.','book');
+  return panel('Final EL marks','Marks recorded in the final phase sheet',table);
+}
 function mentorCard(team) {
   if (!team?.mentor_name) return empty('Mentor not recorded', 'The workbook does not list a mentor for this team.', 'users');
   return `<div class="mentor-card"><div class="mentor-avatar-large">${initials(team.mentor_name)}</div><div class="mentor-details"><strong>${esc(team.mentor_name)}</strong><p>Assigned mentor · source allocation</p>${team.mentor_email ? `<div class="contact-line">${svg('mail')}<a href="mailto:${esc(team.mentor_email)}">${esc(team.mentor_email)}</a></div>` : `<div class="contact-line">${svg('mail')}<span>Contact details not in the workbook</span></div>`}${team.mentor_phone ? `<div class="contact-line">${svg('phone')}<span>${esc(team.mentor_phone)}</span></div>` : ''}</div></div>`;
@@ -548,7 +558,10 @@ function render() {
   const renderer = state.role === 'student'
     ? { overview: renderStudentOverview, team: renderTeamPage, progress: renderProgressPage, availability: renderAvailabilityPage, reviews: renderReviewsPage, feedback: renderFeedbackPage, messages: renderMessagesPage, deadlines: renderDeadlinesPage, profile: renderProfilePage }
     : { overview: renderMentorOverview, teams: renderTeamsPage, monitoring: renderMonitoringPage, availability: renderAvailabilityPage, reviews: renderReviewsPage, feedback: renderFeedbackPage, messages: renderMessagesPage, deadlines: renderDeadlinesPage, profile: renderProfilePage };
-  const content = renderer[state.view] ? renderer[state.view]() : renderer.overview();
+  let content = renderer[state.view] ? renderer[state.view]() : renderer.overview();
+  if (currentBundle() && ((state.role === 'student' && ['overview','team'].includes(state.view)) || (state.role === 'mentor' && state.view === 'monitoring'))) {
+    content += `<div class="marks-section">${marksPanel(currentBundle())}</div>`;
+  }
   $('#view-content').innerHTML = content;
   $('#page-title').textContent = TITLES[state.view] || 'Overview';
 }
@@ -747,8 +760,35 @@ document.addEventListener('click', async event => {
 document.addEventListener('submit', handleSubmit);
 document.addEventListener('change', handleChange);
 document.addEventListener('input', event => {
+  if (event.target.closest('form')) event.target.closest('form').dataset.edited = 'true';
   if (event.target.id === 'progress-percent') $('#progress-output').value = `${event.target.value}%`;
 });
+
+let refreshingWorkspace = false;
+async function refreshSharedWorkspace() {
+  const editing = () => Boolean($('form[data-edited]') || $('#modal-root .modal') || document.activeElement?.matches('input, textarea, select'));
+  if (!state.user || document.hidden || refreshingWorkspace || editing()) return;
+  const userId = state.user.id;
+  const view = state.view;
+  const activeId = state.activeTeamId;
+  refreshingWorkspace = true;
+  try {
+    const data = await api('/api/bootstrap');
+    const ids = view === 'reviews' ? state.teamIds : activeId && state.bundles[activeId] ? [activeId] : [];
+    const bundles = await Promise.all(ids.map(id => api(`/api/team/${encodeURIComponent(id)}`)));
+    if (!state.user || state.user.id !== userId || state.view !== view || state.activeTeamId !== activeId || editing()) return;
+    const changed = JSON.stringify(state.summaries) !== JSON.stringify(data.teamSummaries || []) ||
+      bundles.some((bundle, index) => JSON.stringify(state.bundles[ids[index]]) !== JSON.stringify(bundle));
+    state.summaries = data.teamSummaries || [];
+    state.teamIds = data.teamIds || [];
+    bundles.forEach((bundle, index) => { state.bundles[ids[index]] = bundle; });
+    if (changed) render();
+  } catch { /* Keep the current view and retry on the next refresh. */ }
+  finally { refreshingWorkspace = false; }
+}
+window.addEventListener('focus', refreshSharedWorkspace);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSharedWorkspace(); });
+setInterval(refreshSharedWorkspace, 20000);
 
 async function boot() {
   try { state.theme = localStorage.getItem('mentorconnect-theme') === 'dark' ? 'dark' : 'light'; } catch { state.theme = 'light'; }

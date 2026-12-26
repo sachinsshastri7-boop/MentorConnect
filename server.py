@@ -203,6 +203,13 @@ CREATE TABLE IF NOT EXISTS app_meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS el_marks (
+  team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  phase1 REAL, phase2 REAL, phase3 REAL, total200 REAL, total40 REAL, rounded40 REAL,
+  source_row INTEGER NOT NULL,
+  PRIMARY KEY(team_id, student_id)
+);
 """
 
 
@@ -498,6 +505,7 @@ def get_team_bundle(db: sqlite3.Connection, team_id: str) -> dict:
         raise LookupError("Team not found.")
     bundle = {"team": team_summary(db, team)}
     bundle["members"] = [dict(row) for row in db.execute("SELECT tm.*,s.identity_status FROM team_members tm JOIN students s ON s.id=tm.student_id WHERE tm.team_id=? ORDER BY tm.source_row", (team_id,))]
+    bundle["marks"] = [dict(row) for row in db.execute("SELECT student_id,phase1,phase2,phase3,total200,total40,rounded40,source_row FROM el_marks WHERE team_id=? ORDER BY student_id", (team_id,))]
     bundle["tasks"] = [dict(row) for row in db.execute("SELECT id,title,due_date,done,created_at FROM tasks WHERE team_id=? ORDER BY done,due_date IS NULL,due_date,id", (team_id,))]
     bundle["history"] = [dict(row) for row in db.execute("SELECT p.id,p.percent,p.phase,p.note,p.created_at,u.login_id,u.role FROM progress_updates p JOIN users u ON u.id=p.author_id WHERE p.team_id=? ORDER BY p.created_at DESC", (team_id,))]
     bundle["availability"] = [dict(row) for row in db.execute("SELECT id,slot_date,start_time,end_time,note FROM availability WHERE mentor_id=? AND slot_date>=? ORDER BY slot_date,start_time", (team["mentor_id"], date.today().isoformat()))]
@@ -610,7 +618,10 @@ class AppHandler(BaseHTTPRequestHandler):
                 team_id = unquote(match.group(1))
                 if not team_allowed(db, user, team_id):
                     return self.send_error_json(404, "That team is not available to this account.")
-                return self.send_json(200, get_team_bundle(db, team_id))
+                bundle = get_team_bundle(db, team_id)
+                if user["role"] == "student":
+                    bundle["marks"] = [mark for mark in bundle["marks"] if mark["student_id"] == user["student_id"]]
+                return self.send_json(200, bundle)
             return self.send_error_json(404, "API route not found.")
         except Exception as exc:
             print(f"GET {path} failed ({type(exc).__name__}): {exc}", file=sys.stderr)

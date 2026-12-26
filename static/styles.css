@@ -589,3 +589,21 @@ html[data-theme="dark"] .spinner { border-color: #2b3d53; border-top-color: #77a
   .notification-popover { width: min(290px, calc(100vw - 28px)); right: -44px; }
   .toast { right: 12px; bottom: 12px; }
 }
+:root .workspace {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.workspace .member-main strong, .workspace .member-contact,
+.workspace .member-main small, .workspace .data-table td,
+.workspace .data-table th { font-size: 17px; }
+.workspace .member-main strong { font-size: 20px; }
+.workspace .panel-title { font-size: 23px; letter-spacing: 0; }
+.workspace .page-intro h2 { letter-spacing: 0; }
+.workspace .panel, .workspace .stat-card {
+  box-shadow: none;
+  border-radius: 8px;
+}
+.workspace .marks-section { margin-top: 20px; }
+.workspace .marks-table th, .workspace .marks-table td { white-space: nowrap; }
+.workspace .marks-table th[scope="row"] { text-transform: none; font-weight: 600; }
