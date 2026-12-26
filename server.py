@@ -593,6 +593,13 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+        if path == "/google46804585591f70a8.html":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b"google-site-verification: google46804585591f70a8.html")))
+            self.end_headers()
+            self.wfile.write(b"google-site-verification: google46804585591f70a8.html")
+            return
         if path == "/" or path == "/index.html":
             return self.serve_static("index.html")
         if path in ("/app.js", "/styles.css", "/design.css"):
