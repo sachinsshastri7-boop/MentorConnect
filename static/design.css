@@ -413,3 +413,11 @@ html[data-theme="dark"] .spinner { border-color: #34443a; border-top-color: #a6c
 @media (prefers-color-scheme: dark) {
   .about-privacy { color: #24483b; }
 }
+
+.about-privacy { position: fixed; right: 22px; bottom: 22px; z-index: 20; margin: 0; width: 46px; height: 46px; border: 0; background: transparent; font-family: 'Times New Roman', Times, serif; }
+.about-privacy summary { position: absolute; right: 0; bottom: 0; padding: 0; border: 1px solid #c6d4c9; border-radius: 50%; background: #edf2eb; box-shadow: 0 3px 12px #193e3420; }
+.about-privacy-icon { width: 44px; height: 44px; border-radius: 50%; background: transparent; }
+.about-privacy[open] { width: min(340px, calc(100vw - 44px)); height: auto; padding: 18px 18px 52px; border: 1px solid #d4ded5; border-radius: 14px; background: #f8faf5; box-shadow: 0 8px 28px #193e3426; }
+.about-privacy h3 { font: bold 22px/1.2 'Times New Roman', Times, serif; margin: 0 0 12px; }
+.about-privacy p { padding: 0 0 10px; font: 17px/1.45 'Times New Roman', Times, serif; }
+.about-privacy[open] summary { right: 6px; bottom: 6px; }
